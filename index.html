@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>szekrenyneked.hu – Demo 1</title>
+  <style>
+    :root {
+      --ink: #1d2b2a;
+      --muted: #5b6b69;
+      --panel: #f4f6f5;
+      --line: #d3dbd9;
+      --accent: #2c6e63;
+      --accent-ink: #ffffff;
+      --danger: #a63d2f;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+    }
+
+    #v3d-container {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+
+    #v3d-container canvas { touch-action: none; }
+
+    #panel {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 288px;
+      max-height: calc(100% - 24px);
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    /* Álló (portré) képernyőn a panel alulra kerül. */
+    @media (max-aspect-ratio: 1/1) {
+      #panel {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        max-height: 46%;
+        border-radius: 12px 12px 0 0;
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    #panel h1 {
+      margin: 0 0 2px;
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    #panel .sub {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    #panel h2 {
+      margin: 14px 0 6px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    button, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:disabled { opacity: 0.45; cursor: default; }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    button.danger { color: var(--danger); }
+
+    button.active {
+      background: #fff1de;
+      border-color: #ff8a00;
+      font-weight: 600;
+    }
+
+    input[type="number"] {
+      font: inherit;
+      font-size: 16px; /* ennél kisebb betűnél a mobil böngészők ráközelítenek a mezőre */
+      color: inherit;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      box-sizing: border-box;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      text-align: center;
+    }
+    input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    input[type="number"]:disabled { opacity: 0.45; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      gap: 8px;
+    }
+    .stepper button { padding: 0; font-size: 20px; }
+
+    select {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 44px 44px 44px;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pad button { padding: 0; }
+    #btn-zminus { grid-column: 2; grid-row: 1; }
+    #btn-xminus { grid-column: 1; grid-row: 2; }
+    #btn-xplus  { grid-column: 3; grid-row: 2; }
+    #btn-zplus  { grid-column: 2; grid-row: 3; }
+
+    dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 10px;
+      margin: 0;
+    }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+    #status {
+      min-height: 2.8em;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #status.error { color: var(--danger); }
+
+    .hint { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="v3d-container"></div>
+
+  <aside id="panel" aria-label="Teszt vezérlők">
+    <h1>Demo 1: bútorok a szobában</h1>
+    <p class="sub">I–VII. lépés teszt. A mozgató gombok ideiglenesek.</p>
+
+    <div class="row">
+      <button id="btn-add" class="primary" type="button" disabled>Bútor hozzáadása</button>
+      <button id="btn-delete" class="danger" type="button" disabled>Kijelölt törlése</button>
+    </div>
+    <div class="row" style="margin-top: 8px">
+      <button id="btn-edit" type="button" disabled>Szerkesztés (átméretezés)</button>
+    </div>
+
+    <h2>Takarás</h2>
+    <label for="cover-select" class="hint" style="margin:0">Mi legyen a bútor elején (csak szerkesztő módban)</label>
+    <select id="cover-select" disabled>
+      <option value="shelf">Polc (nyitott)</option>
+      <option value="door">Ajtó</option>
+      <option value="drawer">Fiók</option>
+    </select>
+    <label for="door-mode" class="hint" style="margin:8px 0 0">Ajtó típusa</label>
+    <select id="door-mode" disabled>
+      <option value="double">Két szárny</option>
+      <option value="left">Egy szárny (bal zsanér)</option>
+      <option value="right">Egy szárny (jobb zsanér)</option>
+    </select>
+    <p class="hint">Szerkesztő módon kívül az ajtóra vagy fiókra kattintva, lenyomva tartva kinyithatod.</p>
+
+    <h2>Polcok</h2>
+    <label for="shelf-count" class="hint" style="margin:0">Polcok száma (csak szerkesztő módban)</label>
+    <div class="stepper">
+      <button id="btn-shelf-minus" type="button" disabled aria-label="Eggyel kevesebb polc">−</button>
+      <input id="shelf-count" type="number" inputmode="numeric" min="0" max="20" step="1" value="0" disabled>
+      <button id="btn-shelf-plus" type="button" disabled aria-label="Eggyel több polc">+</button>
+    </div>
+
+    <h2>Fiókok</h2>
+    <label for="drawer-count" class="hint" style="margin:0">Fiókok száma (fiók takarásnál, szerkesztő módban)</label>
+    <div class="stepper">
+      <button id="btn-drawer-minus" type="button" disabled aria-label="Eggyel kevesebb fiók">−</button>
+      <input id="drawer-count" type="number" inputmode="numeric" min="0" max="10" step="1" value="0" disabled>
+      <button id="btn-drawer-plus" type="button" disabled aria-label="Eggyel több fiók">+</button>
+    </div>
+
+    <h2>Mozgatás</h2>
+    <label for="step-mm" class="hint" style="margin:0">Lépésköz</label>
+    <select id="step-mm">
+      <option value="10">10 mm</option>
+      <option value="50">50 mm</option>
+      <option value="100" selected>100 mm</option>
+      <option value="500">500 mm</option>
+    </select>
+    <div class="pad">
+      <button id="btn-zminus" type="button" disabled aria-label="Z mínusz">▲ Z−</button>
+      <button id="btn-xminus" type="button" disabled aria-label="X mínusz">◀ X−</button>
+      <button id="btn-xplus"  type="button" disabled aria-label="X plusz">X+ ▶</button>
+      <button id="btn-zplus"  type="button" disabled aria-label="Z plusz">▼ Z+</button>
+    </div>
+    <p class="hint">Az X− és a Z− irány a szoba falai felé mutat.</p>
+
+    <h2>Állapot</h2>
+    <dl>
+      <dt>Kijelölt</dt><dd id="sel-name">–</dd>
+      <dt>Pozíció</dt><dd id="sel-pos">–</dd>
+      <dt>Méret</dt><dd id="sel-size">–</dd>
+      <dt>Takarás</dt><dd id="sel-cover">–</dd>
+      <dt>Polcok</dt><dd id="sel-shelves">–</dd>
+      <dt>Fiókok</dt><dd id="sel-drawers">–</dd>
+      <dt>Bútorok</dt><dd id="count">0</dd>
+      <dt>Szoba</dt><dd id="room-info">–</dd>
+    </dl>
+
+    <p class="hint">A méret sorrendje: szélesség × magasság × mélység.</p>
+
+    <p id="status" role="status">Betöltés…</p>
+  </aside>
+
+  <!-- A v3d.js-nek ugyanabban a mappában kell lennie (lásd az útmutatót). -->
+  <script src="v3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
